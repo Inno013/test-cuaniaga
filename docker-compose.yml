@@ -1,0 +1,33 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ${NODE_ENV}
+    image: "${CONTAINER_NAME}:1.0"
+    container_name: ${CONTAINER_NAME}
+    ports:
+      - ${PORT}:${PORT}
+    environment:
+      - NODE_ENV=${NODE_ENV}
+    depends_on:
+      - db
+    volumes:
+      - ./:/home/node/app
+    restart: always
+    user: root
+    command: sh -c 'npm install && npx sequelize-cli db:migrate && if [ "$NODE_ENV" = "development" ]; then npm run start; else pm2-runtime bin/www; fi'
+  db:
+    image: postgres:16
+    container_name: ${DB_DATABASE}
+    ports:
+      - "${DB_PORT_PUBLIC}:${DB_PORT}" # port public untuk remote db
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE}
+      PGPORT: ${DB_PORT}
+      TZ: Asia/Jakarta
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+    restart: always
